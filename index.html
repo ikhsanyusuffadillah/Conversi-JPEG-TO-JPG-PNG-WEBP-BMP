@@ -1,0 +1,605 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konverter Gambar - JPEG ke Format Lain</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+   <style>
+    :root {
+    --primary: #6366f1;   /* Ungu */
+    --secondary: #3b82f6; /* Biru */
+    --accent: #facc15;    /* Kuning */
+}
+
+/* Background utama */
+body {
+    background: linear-gradient(135deg, var(--primary), var(--secondary), var(--accent));
+    min-height: 100vh;
+    font-family: 'Inter', sans-serif;
+}
+
+/* Container card putih transparan */
+.bg-white {
+    background: rgba(255, 255, 255, 0.9) !important;
+    backdrop-filter: blur(12px);
+}
+
+/* Dropzone */
+.drop-zone {
+    border: 2px dashed var(--primary);
+    border-radius: 1rem;
+    background: linear-gradient(145deg, rgba(99,102,241,0.15), rgba(37,99,235,0.1));
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+.drop-zone.drag-over {
+    border-color: var(--accent);
+    background: linear-gradient(145deg, rgba(250,204,21,0.15), rgba(99,102,241,0.15));
+    transform: scale(1.03);
+}
+
+/* File info card */
+#fileInfo {
+    background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(250,204,21,0.15));
+    border: 1px solid var(--primary);
+    border-radius: 0.75rem;
+}
+
+/* Format buttons */
+.format-btn {
+    border: 2px solid var(--secondary);
+    color: var(--secondary);
+    transition: all 0.3s ease;
+    border-radius: 0.5rem;
+}
+.format-btn.active {
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    color: white !important;
+    border-color: transparent;
+    font-weight: 600;
+}
+.format-btn:hover:not(.active) {
+    border-color: var(--accent);
+    background: rgba(250,204,21,0.15);
+    color: var(--primary);
+}
+
+/* Quality slider */
+.quality-slider {
+    -webkit-appearance: none;
+    height: 8px;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    border-radius: 999px;
+    outline: none;
+}
+.quality-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid white;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    transition: all 0.2s ease;
+}
+.quality-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+}
+
+/* Progress bar */
+.progress-bar {
+    background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+    transition: width 0.4s ease;
+    height: 8px !important;
+    border-radius: 999px;
+}
+
+/* Tombol utama */
+#convertBtn {
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    color: white;
+    transition: all 0.3s ease;
+}
+#convertBtn:hover:not(:disabled) {
+    background: linear-gradient(90deg, var(--secondary), var(--accent));
+    transform: translateY(-2px);
+    box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+}
+
+/* Tombol download */
+#downloadBtn {
+      background: linear-gradient(90deg, #fde68a, #fffbea); /* kuning pucat → putih krem */
+      color: #374151;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      border: none;
+    }
+    #downloadBtn:hover:not(:disabled) {
+      background: linear-gradient(90deg, #fcd34d, #fefce8); /* amber soft → ivory */
+      transform: translateY(-2px);
+      box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+    }
+	
+/* Preview container */
+.preview-container {
+    background: linear-gradient(135deg, rgba(99,102,241,0.05), rgba(250,204,21,0.08));
+    border: 1px solid rgba(99,102,241,0.25);
+    border-radius: 0.75rem;
+    transition: all 0.3s ease;
+}
+.preview-container:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+}
+
+/* Result info */
+#resultInfo {
+    background: linear-gradient(145deg, rgba(99,102,241,0.12), rgba(250,204,21,0.12));
+    border: 1px solid var(--primary);
+    border-radius: 1rem;
+}
+#resultInfo button {
+    background: linear-gradient(90deg, var(--accent), white);
+    color: #1e1b4b;
+    transition: all 0.3s ease;
+}
+#resultInfo button:hover {
+    background: linear-gradient(90deg, #fde047, #ffffff);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.25);
+}
+
+</style>
+
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header Section -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Konverter Gambar</h1>
+            <p class="text-gray-600">Unggah gambar JPEG dan konversi ke berbagai format dengan kualitas terbaik</p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="bg-white rounded-xl shadow-md p-6 mb-8">
+            <!-- Upload Section -->
+            <div class="mb-8">
+                <div 
+                    id="dropZone" 
+                    class="drop-zone p-8 text-center cursor-pointer mb-4"
+                    ondragover="handleDragOver(event)"
+                    ondragleave="handleDragLeave(event)"
+                    ondrop="handleDrop(event)"
+                    onclick="document.getElementById('fileInput').click()"
+                >
+                    <div class="mx-auto w-16 h-16 mb-4">
+                        <svg class="w-full h-full text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-2">Drop gambar di sini atau klik untuk upload</h3>
+                    <p class="text-gray-500 text-sm">Format yang didukung: JPEG, JPG, PNG</p>
+                    <p class="text-gray-500 text-sm">Maksimal ukuran: 10MB</p>
+                </div>
+                <input 
+                    type="file" 
+                    id="fileInput" 
+                    accept=".jpg,.jpeg,.png" 
+                    class="hidden"
+                    onchange="handleFileSelect(event)"
+                >
+            </div>
+
+            <!-- File Info Section -->
+            <div id="fileInfo" class="hidden mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <img src="https://placehold.co/60x60" alt="Icon document file" class="w-10 h-10 object-contain" id="fileIcon">
+                        <div>
+                            <h4 class="font-semibold text-gray-800" id="fileName">nama-file.jpg</h4>
+                            <p class="text-sm text-gray-600" id="fileSize">0 KB</p>
+                        </div>
+                    </div>
+                    <button 
+                        onclick="removeFile()"
+                        class="text-red-500 hover:text-red-700 transition-colors"
+                    >
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Format Selection -->
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Pilih Format Output</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <button onclick="selectFormat('jpg')" class="format-btn active py-3 px-4 rounded-lg border border-gray-200 font-medium">
+                        JPG
+                    </button>
+                    <button onclick="selectFormat('png')" class="format-btn py-3 px-4 rounded-lg border border-gray-200 font-medium">
+                        PNG
+                    </button>
+                    <button onclick="selectFormat('webp')" class="format-btn py-3 px-4 rounded-lg border border-gray-200 font-medium">
+                        WebP
+                    </button>
+                    <button onclick="selectFormat('bmp')" class="format-btn py-3 px-4 rounded-lg border border-gray-200 font-medium">
+                        BMP
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quality Settings -->
+            <div class="mb-6" id="qualitySection">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Kualitas Gambar</h3>
+                <div class="flex items-center space-x-4">
+                    <input 
+                        type="range" 
+                        id="qualitySlider" 
+                        min="0.1" 
+                        max="1" 
+                        step="0.1" 
+                        value="0.8"
+                        class="quality-slider flex-1"
+                        oninput="updateQualityValue(this.value)"
+                    >
+                    <span id="qualityValue" class="text-blue-600 font-semibold min-w-[50px]">80%</span>
+                </div>
+            </div>
+
+            <!-- Preview Section -->
+            <div id="previewSection" class="hidden mb-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Preview</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="preview-container bg-gray-100 rounded-lg p-4">
+                        <h4 class="text-sm font-medium text-gray-600 mb-2">Original</h4>
+                        <img id="originalPreview" class="w-full h-auto rounded shadow-sm" src="https://placehold.co/300x200" alt="Preview gambar original">
+                    </div>
+                    <div class="preview-container bg-gray-100 rounded-lg p-4">
+                        <h4 class="text-sm font-medium text-gray-600 mb-2">Hasil Konversi</h4>
+                        <img id="convertedPreview" class="w-full h-auto rounded shadow-sm" src="https://placehold.co/300x200" alt="Preview gambar setelah konversi">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4">
+                <button 
+                    id="convertBtn"
+                    onclick="convertImage()"
+                    disabled
+                    class="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-3 px-6 rounded-lg transition-colors flex-1"
+                >
+                    Konversi Gambar
+                </button>
+                <button 
+                    id="downloadBtn"
+                    onclick="downloadImage()"
+                    disabled
+                    class="border border-green-600 text-green-600 hover:bg-green-600 hover:text-white disabled:border-gray-300 disabled:text-gray-300 disabled:cursor-not-allowed font-semibold py-3 px-6 rounded-lg transition-colors flex-1"
+                >
+                    Download Hasil
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress Section -->
+        <div id="progressSection" class="hidden bg-white rounded-xl shadow-md p-6 mb-8">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Proses Konversi</h3>
+                <span id="progressPercentage" class="text-blue-600 font-semibold">0%</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2">
+                <div id="progressBar" class="progress-bar bg-blue-600 h-2 rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Result Info -->
+        <div id="resultInfo" class="hidden bg-white rounded-xl shadow-md p-6">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Konversi Berhasil!</h3>
+                <p class="text-gray-600 mb-4">Gambar berhasil dikonversi dengan ukuran <span id="resultSize" class="font-semibold">0 KB</span></p>
+                <button 
+                    onclick="downloadImage()"
+                    class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors"
+                >
+                    Download Sekarang
+                </button>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-6">Fitur Unggulan</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="text-center p-4">
+                    <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold text-gray-800 mb-2">Konversi Multi-Format</h3>
+                    <p class="text-sm text-gray-600">Ubah JPEG ke JPG, PNG, WebP, dan BMP dengan mudah</p>
+                </div>
+                <div class="text-center p-4">
+                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold text-gray-800 mb-2">Aman & Privasi</h3>
+                    <p class="text-sm text-gray-600">Proses konversi dilakukan di browser, file tidak dikirim ke server</p>
+                </div>
+                <div class="text-center p-4">
+                    <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold text-gray-800 mb-2">Cepat & Efisien</h3>
+                    <p class="text-sm text-gray-600">Konversi gambar dalam hitungan detik tanpa mengurangi kualitas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFile = null;
+        let selectedFormat = 'jpg';
+        let quality = 0.8;
+        let convertedData = null;
+
+        // Format selection
+        function selectFormat(format) {
+            selectedFormat = format;
+            
+            // Update active button
+            document.querySelectorAll('.format-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Hide quality slider for PNG format
+            const qualitySection = document.getElementById('qualitySection');
+            if (format === 'png') {
+                qualitySection.classList.add('hidden');
+            } else {
+                qualitySection.classList.remove('hidden');
+            }
+        }
+
+        // Update quality value display
+        function updateQualityValue(value) {
+            quality = parseFloat(value);
+            document.getElementById('qualityValue').textContent = Math.round(value * 100) + '%';
+        }
+
+        // Drag and drop handlers
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('dropZone').classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('dropZone').classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('dropZone').classList.remove('drag-over');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                processFile(files[0]);
+            }
+        }
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            if (files.length > 0) {
+                processFile(files[0]);
+            }
+        }
+
+        // Process uploaded file
+        function processFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Silakan unggah file gambar yang valid (JPEG, JPG, PNG)');
+                return;
+            }
+
+            if (file.size > 10 * 1024 * 1024) {
+                alert('Ukuran file terlalu besar. Maksimal 10MB');
+                return;
+            }
+
+            currentFile = file;
+
+            // Update file info
+            const fileInfo = document.getElementById('fileInfo');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const fileIcon = document.getElementById('fileIcon');
+
+            fileInfo.classList.remove('hidden');
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            
+            // Set file icon based on type
+            if (file.type.includes('jpeg') || file.type.includes('jpg')) {
+                fileIcon.src = 'https://placehold.co/60x60/3b82f6/white?text=JPG';
+            } else if (file.type.includes('png')) {
+                fileIcon.src = 'https://placehold.co/60x60/10b981/white?text=PNG';
+            } else {
+                fileIcon.src = 'https://placehold.co/60x60/6366f1/white?text=IMG';
+            }
+
+            // Enable convert button
+            document.getElementById('convertBtn').disabled = false;
+
+            // Create preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('originalPreview');
+                preview.src = e.target.result;
+                document.getElementById('previewSection').classList.remove('hidden');
+                document.getElementById('convertedPreview').src = 'https://placehold.co/300x200/e5e7eb/9ca3af?text=Preview+Konversi';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeFile() {
+            currentFile = null;
+            convertedData = null;
+            
+            document.getElementById('fileInfo').classList.add('hidden');
+            document.getElementById('previewSection').classList.add('hidden');
+            document.getElementById('convertBtn').disabled = true;
+            document.getElementById('downloadBtn').disabled = true;
+            document.getElementById('resultInfo').classList.add('hidden');
+            document.getElementById('progressSection').classList.add('hidden');
+            
+            document.getElementById('fileInput').value = '';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Convert image function
+        function convertImage() {
+            if (!currentFile) return;
+
+            // Show progress
+            const progressSection = document.getElementById('progressSection');
+            const progressBar = document.getElementById('progressBar');
+            const progressPercentage = document.getElementById('progressPercentage');
+            
+            progressSection.classList.remove('hidden');
+            
+            // Simulate progress
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 5;
+                if (progress <= 95) {
+                    progressBar.style.width = progress + '%';
+                    progressPercentage.textContent = progress + '%';
+                } else {
+                    clearInterval(interval);
+                }
+            }, 50);
+
+            // Create canvas for conversion
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    
+                    // Complete progress
+                    progressBar.style.width = '100%';
+                    progressPercentage.textContent = '100%';
+                    
+                    setTimeout(() => {
+                        // Convert to selected format
+                        let mimeType;
+                        switch(selectedFormat) {
+                            case 'jpg':
+                                mimeType = 'image/jpeg';
+                                break;
+                            case 'png':
+                                mimeType = 'image/png';
+                                break;
+                            case 'webp':
+                                mimeType = 'image/webp';
+                                break;
+                            case 'bmp':
+                                mimeType = 'image/bmp';
+                                break;
+                            default:
+                                mimeType = 'image/jpeg';
+                        }
+                        
+                        let dataUrl;
+                        if (selectedFormat === 'png') {
+                            dataUrl = canvas.toDataURL(mimeType);
+                        } else {
+                            dataUrl = canvas.toDataURL(mimeType, quality);
+                        }
+                        
+                        convertedData = dataUrl;
+                        
+                        // Show converted preview
+                        document.getElementById('convertedPreview').src = dataUrl;
+                        
+                        // Enable download button
+                        document.getElementById('downloadBtn').disabled = false;
+                        
+                        // Show result info
+                        const resultInfo = document.getElementById('resultInfo');
+                        const resultSize = document.getElementById('resultSize');
+                        
+                        // Calculate size of converted image
+                        const base64 = dataUrl.split(',')[1];
+                        const binary = atob(base64);
+                        const size = binary.length;
+                        
+                        resultSize.textContent = formatFileSize(size);
+                        resultInfo.classList.remove('hidden');
+                        
+                        // Hide progress after completion
+                        setTimeout(() => {
+                            progressSection.classList.add('hidden');
+                        }, 500);
+                        
+                    }, 500);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(currentFile);
+        }
+
+        function downloadImage() {
+            if (!convertedData) return;
+            
+            const link = document.createElement('a');
+            const fileName = currentFile.name.split('.')[0] + '.' + selectedFormat;
+            
+            link.href = convertedData;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set default format
+            selectFormat('jpg');
+        });
+    </script>
+</body>
+</html>
